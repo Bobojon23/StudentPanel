@@ -1,0 +1,8 @@
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div style="color:red; border:1px solid red; padding:10px; margin:10px 0">
+        <strong>Error:</strong> @Message
+    </div>
+}
+
+@code { [Parameter] public string? Message { get; set; } }

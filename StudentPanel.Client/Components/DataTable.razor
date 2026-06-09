@@ -1,0 +1,17 @@
+@typeparam TItem
+
+<table border="1" cellpadding="6" style="border-collapse:collapse; width:100%">
+    <thead style="background:#eee"><tr>@Header</tr></thead>
+    <tbody>
+        @foreach (var item in Items)
+        {
+            <tr>@Row(item)</tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter] public IEnumerable<TItem> Items { get; set; } = Enumerable.Empty<TItem>();
+    [Parameter] public RenderFragment? Header { get; set; }
+    [Parameter] public RenderFragment<TItem> Row { get; set; } = null!;
+}

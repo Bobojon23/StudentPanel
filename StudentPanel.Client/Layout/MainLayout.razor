@@ -1,0 +1,19 @@
+@inherits LayoutComponentBase
+@inject ObservedStudentsState State
+@implements IDisposable
+
+<div style="display:flex; min-height:100vh">
+    <nav style="width:200px; padding:20px; background:#f0f0f0">
+        <h3>Student Panel</h3>
+        <ul style="list-style:none; padding:0">
+            <li><NavLink href="/students" Match="NavLinkMatch.Prefix">Students</NavLink></li>
+            <li><NavLink href="/observed" Match="NavLinkMatch.Prefix">Observed @(State.Count > 0 ? $"({State.Count})" : "")</NavLink></li>
+        </ul>
+    </nav>
+    <main style="flex:1; padding:20px">@Body</main>
+</div>
+
+@code {
+    protected override void OnInitialized() { State.OnChange += StateHasChanged; }
+    public void Dispose() { State.OnChange -= StateHasChanged; }
+}
