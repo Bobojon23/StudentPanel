@@ -1,0 +1,39 @@
+@page "/students/create"
+@inject StudentsApiClient Api
+@inject NavigationManager Nav
+
+<h2>Create Student</h2>
+
+<EditForm Model="_model" OnValidSubmit="Submit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div><label>Index Number</label><br /><InputText @bind-Value="_model.IndexNumber" /><ValidationMessage For="() => _model.IndexNumber" /></div>
+    <div><label>First Name</label><br /><InputText @bind-Value="_model.FirstName" /><ValidationMessage For="() => _model.FirstName" /></div>
+    <div><label>Last Name</label><br /><InputText @bind-Value="_model.LastName" /><ValidationMessage For="() => _model.LastName" /></div>
+    <div><label>Email</label><br /><InputText @bind-Value="_model.Email" /><ValidationMessage For="() => _model.Email" /></div>
+    <div><label>Semester (1-8)</label><br /><InputNumber @bind-Value="_model.Semester" /><ValidationMessage For="() => _model.Semester" /></div>
+    <br />
+    <button type="submit" disabled="@_submitting">Create</button>
+    @if (_error is not null) { <p style="color:red">@_error</p> }
+</EditForm>
+
+@code {
+    private StudentDto _model = new();
+    private bool _submitting;
+    private string? _error;
+    private async Task Submit()
+    {
+        _submitting = true; _error = null;
+        try
+        {
+            var response = await Api.CreateStudentAsync(_model);
+            if (response.IsSuccessStatusCode)
+            {
+                var created = await response.Content.ReadFromJsonAsync<StudentDto>();
+                Nav.NavigateTo($"/students/{created!.Id}");
+            }
+            else { _error = "Failed to create student."; _submitting = false; }
+        }
+        catch (Exception ex) { _error = ex.Message; _submitting = false; }
+    }
+}

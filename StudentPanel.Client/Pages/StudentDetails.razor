@@ -1,0 +1,70 @@
+@page "/students/{Id:int}"
+@inject StudentsApiClient Api
+@inject ObservedStudentsState State
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<ErrorBoundary>
+    <ChildContent>
+        <LoadingPanel IsLoading="_loading">
+            <ApiError Message="@_error" />
+            @if (_student is not null)
+            {
+                <h2>@_student.FirstName @_student.LastName</h2>
+                <p><strong>Index:</strong> @_student.IndexNumber | <strong>Email:</strong> @_student.Email <button @onclick="CopyEmail">Copy Email</button></p>
+                <p><strong>Semester:</strong> @_student.Semester</p>
+                @if (State.IsObserved(_student.Id)) { <button @onclick="() => State.Remove(_student.Id)">Remove from Observed</button> }
+                else { <button @onclick="() => State.Add(_student)">Add to Observed</button> }
+                <h3>Assigned Courses</h3>
+                <DataTable Items="_courses"><Header><th>Course</th><th>ECTS</th><th>Assigned At</th></Header><Row Context="c"><td>@c.CourseName</td><td>@c.Ects</td><td>@c.AssignedAt.ToShortDateString()</td></Row></DataTable>
+                <h3>Assign Course</h3>
+                <EditForm Model="_assignModel" OnValidSubmit="AssignCourse">
+                    <select @bind="_selectedCourseId"><option value="0">-- Select course --</option>@foreach (var course in _allCourses) { <option value="@course.Id">@course.Name (@course.Ects ECTS)</option> }</select>
+                    @if (_assignError is not null) { <p style="color:red">@_assignError</p> }
+                    <button type="submit">Assign</button>
+                </EditForm>
+            }
+        </LoadingPanel>
+    </ChildContent>
+    <ErrorContent><p style="color:red">Failed to load student details.</p></ErrorContent>
+</ErrorBoundary>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private StudentDto? _student;
+    private List<StudentCourseDto> _courses = new();
+    private List<CourseDto> _allCourses = new();
+    private bool _loading = true;
+    private string? _error;
+    private string? _assignError;
+    private int _selectedCourseId;
+    private object _assignModel = new();
+    private IJSObjectReference? _jsModule;
+    protected override async Task OnInitializedAsync() { _allCourses = await Api.GetCoursesAsync() ?? new(); }
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true; _error = null;
+        try { _student = await Api.GetStudentAsync(Id); _courses = await Api.GetStudentCoursesAsync(Id) ?? new(); }
+        catch (Exception ex) { _error = ex.Message; }
+        finally { _loading = false; }
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) { _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/interop.js"); }
+    }
+    private async Task CopyEmail()
+    {
+        if (_jsModule is not null && _student is not null) await _jsModule.InvokeVoidAsync("copyToClipboard", _student.Email);
+    }
+    private async Task AssignCourse()
+    {
+        if (_selectedCourseId == 0) { _assignError = "Please select a course."; return; }
+        var response = await Api.AssignCourseAsync(Id, _selectedCourseId);
+        if (response.IsSuccessStatusCode) { _courses = await Api.GetStudentCoursesAsync(Id) ?? new(); _assignError = null; _selectedCourseId = 0; }
+        else { _assignError = await response.Content.ReadAsStringAsync(); }
+    }
+    public async ValueTask DisposeAsync()
+    {
+        if (_jsModule is not null) await _jsModule.DisposeAsync();
+    }
+}

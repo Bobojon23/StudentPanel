@@ -1,0 +1,16 @@
+@page "/observed"
+@inject ObservedStudentsState State
+
+<h2>Observed Students (@State.Count)</h2>
+
+@if (!State.ObservedStudents.Any())
+{
+    <p>No observed students yet.</p>
+}
+else
+{
+    <DataTable Items="State.ObservedStudents">
+        <Header><th>Index</th><th>Name</th><th>Email</th><th>Semester</th><th></th></Header>
+        <Row Context="s"><td>@s.IndexNumber</td><td>@s.FirstName @s.LastName</td><td>@s.Email</td><td>@s.Semester</td><td><button @onclick="() => State.Remove(s.Id)">Remove</button></td></Row>
+    </DataTable>
+}

@@ -1,0 +1,38 @@
+@page "/"
+@page "/students"
+@inject StudentsApiClient Api
+@inject ObservedStudentsState State
+
+<h2>Students</h2>
+<a href="/students/create">+ New Student</a>
+
+<ErrorBoundary>
+    <ChildContent>
+        <LoadingPanel IsLoading="_loading">
+            <ApiError Message="@_error" />
+            <DataTable Items="_students">
+                <Header><th>Index</th><th>Name</th><th>Email</th><th>Semester</th><th>Actions</th></Header>
+                <Row Context="s">
+                    <td>@s.IndexNumber</td><td>@s.FirstName @s.LastName</td><td>@s.Email</td><td>@s.Semester</td>
+                    <td><a href="/students/@s.Id">Details</a>
+                        @if (State.IsObserved(s.Id)) { <button @onclick="() => State.Remove(s.Id)">Unobserve</button> }
+                        else { <button @onclick="() => State.Add(s)">Observe</button> }
+                    </td>
+                </Row>
+            </DataTable>
+        </LoadingPanel>
+    </ChildContent>
+    <ErrorContent><p style="color:red">Something went wrong while loading students.</p></ErrorContent>
+</ErrorBoundary>
+
+@code {
+    private List<StudentDto> _students = new();
+    private bool _loading = true;
+    private string? _error;
+    protected override async Task OnInitializedAsync()
+    {
+        try { _students = await Api.GetStudentsAsync() ?? new(); }
+        catch (Exception ex) { _error = ex.Message; }
+        finally { _loading = false; }
+    }
+}
